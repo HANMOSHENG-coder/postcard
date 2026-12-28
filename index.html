@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123e54">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex,nosnippet">
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oZes8PP854zGTG1CWjwBoFsmzR1Yx6FqjnIYjpMISh8=' blob:; img-src data: blob: https://tile.openstreetmap.org; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>一张明信片</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='12' fill='%23154960'/%3E%3Ccircle cx='20' cy='18' r='9' fill='%23ffbb64'/%3E%3Cpath d='M4 25q4-3 8 0t8 0 8 0 8 0' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<style id="envelope">
+body{margin:0;color:#163f51;background:#faf8f1;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{display:grid;place-items:center;min-height:100vh;min-height:100svh;text-align:center}
+section{padding:32px;max-width:23rem}h1{font-size:1.4rem;letter-spacing:.05em;font-weight:600;margin:1.4rem 0 .6rem}
+p{color:#4e6870;line-height:1.8;margin:.2em 0}button{cursor:pointer;margin-top:1.4rem;color:white;background:#154960;border:none;border-radius:28px;font:inherit;padding:12px 26px}
+</style>
+</head>
+<body>
+<main><section role="status" aria-live="polite">
+<svg width="84" height="62" viewBox="0 0 84 62" fill="none" aria-hidden="true">
+<rect x="2" y="2" width="80" height="58" rx="8" stroke="#154960" stroke-width="2.5"/>
+<circle cx="42" cy="30" r="15" fill="#ffba60"/><path d="M5 42q9-6 18 0t19 0 19 0 18 0M5 50q9-6 18 0t19 0 19 0 18 0" stroke="#154960" stroke-width="2.6"/>
+</svg>
+<h1>正在打开明信片</h1><p>请稍候…</p>
+<button hidden>重试</button><noscript>请在浏览器中启用 JavaScript 后打开。</noscript>
+</section></main>
+<script>(async () => {
+  const show = (title, message, retry = false) => {
+    document.querySelector("h1").textContent = title;
+    document.querySelector("p").textContent = message;
+    const button = document.querySelector("button");
+    button.hidden = !retry;
+    button.onclick = () => location.reload();
+  };
+  const anchor = /^#k=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+  if (!anchor) {
+    window.addEventListener("hashchange", () => location.reload(), {once: true});
+    return show("这是一张私人明信片", "请打开分享给你的完整链接，或重新扫描二维码。");
+  }
+  if (!globalThis.crypto?.subtle) {
+    return show("请用系统浏览器打开", "请复制完整链接，在最新版 Safari 或 Chrome 中打开。");
+  }
+  let data;
+  try {
+    const response = await fetch("./postcard.bin?v=21c5d74a03a2e2a6", {
+      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
+    });
+    if (!response.ok) throw new Error();
+    data = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return show("暂时无法加载", "请检查网络连接后重试。", true);
+  }
+  let content;
+  try {
+    const raw = atob(anchor[1].replace(/-/g, "+").replace(/_/g, "/") + "=");
+    const key = await crypto.subtle.importKey("raw", Uint8Array.from(raw, c => c.charCodeAt(0)),
+      "AES-GCM", false, ["decrypt"]);
+    content = await crypto.subtle.decrypt({name: "AES-GCM", iv: data.slice(0, 12)}, key, data.subarray(12));
+  } catch {
+    return show("无法打开这张明信片", "请确认使用的是最新的完整链接，或重新扫描二维码。");
+  }
+  try {
+    const size = new DataView(content).getUint32(0);
+    const card = JSON.parse(new TextDecoder().decode(new Uint8Array(content, 4, size)));
+    let offset = 4 + size;
+    const images = new Map();
+    for (const [name, length] of card.images) {
+      const img = new Blob([new Uint8Array(content, offset, length)], {type:"image/jpeg"});
+      images.set(name, URL.createObjectURL(img));
+      offset += length;
+    }
+    const css = document.createElement("style");
+    css.textContent = card.styles;
+    document.getElementById("envelope").replaceWith(css);
+    document.title = card.title;
+    document.body.innerHTML = card.body;
+    if (!globalThis.structuredClone) globalThis.structuredClone = x => JSON.parse(JSON.stringify(x));
+    for (const script of card.scripts) {
+      const js = script.replace(/\bp\/[\w.-]+\.jpg\b/g, name => images.get(name) || name);
+      const src = URL.createObjectURL(new Blob([js], {type:"text/javascript"}));
+      await new Promise((resolve, reject) => {
+        const tag = document.createElement("script");
+        tag.src = src;
+        tag.onload = () => {URL.revokeObjectURL(src); resolve();};
+        tag.onerror = reject;
+        document.body.appendChild(tag);
+      });
+    }
+    if (!document.querySelector("main")?.childElementCount) throw new Error();
+  } catch {
+    document.body.innerHTML = '<main style="padding:2rem"><h1></h1><p></p><button></button></main>';
+    show("加载未完成", "请重试，或使用最新版 Safari 或 Chrome 打开。", true);
+  }
+})();
+</script>
+</body>
+</html>
