@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#123e54">
 <meta name="robots" content="noindex,nofollow,noarchive,noimageindex,nosnippet">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aTUkmjW3in60kEIvgjxMB01suD/5tkOO/aYoZVkMlBM=' blob:; img-src data: blob: https://tile.openstreetmap.org; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v1BbpzzygxmcIjc6ggG5Z3cs1TP0t09X3g1AVcoeM2E=' blob:; img-src data: blob: https://tile.openstreetmap.org; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>一张明信片</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='12' fill='%23154960'/%3E%3Ccircle cx='20' cy='18' r='9' fill='%23ffbb64'/%3E%3Cpath d='M4 25q4-3 8 0t8 0 8 0 8 0' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <style id="envelope">
@@ -43,7 +43,7 @@ p{color:#4e6870;line-height:1.8;margin:.2em 0}button{cursor:pointer;margin-top:1
   }
   let data;
   try {
-    const response = await fetch("./postcard.bin?v=77dc13676037d8f0", {
+    const response = await fetch("./postcard.bin?v=fd48a77b0778520e", {
       credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"
     });
     if (!response.ok) throw new Error();
